@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Recruitment Dashboard{% endblock %}
+
+{% block content %}
+<div class="grid grid-4" style="margin-bottom: 22px;">
+  <div class="card stat-card">
+    <div class="stat-icon icon-blue"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 3a1 1 0 00-1 1v1H4a2 2 0 00-2 2v2h20V7a2 2 0 00-2-2h-4V4a1 1 0 00-1-1H9zM2 10v8a2 2 0 002 2h16a2 2 0 002-2v-8H2z"/></svg></div>
+    <div class="stat-label">Total Jobs</div>
+    <div class="stat-value">{{ stats.total_jobs }}</div>
+  </div>
+  <div class="card stat-card">
+    <div class="stat-icon icon-green"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 12a5 5 0 100-10 5 5 0 000 10zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5z"/></svg></div>
+    <div class="stat-label">Total Applicants</div>
+    <div class="stat-value">{{ stats.total_applicants }}</div>
+  </div>
+  <div class="card stat-card">
+    <div class="stat-icon icon-amber"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg></div>
+    <div class="stat-label">Shortlisted</div>
+    <div class="stat-value">{{ stats.shortlisted }}</div>
+  </div>
+  <div class="card stat-card">
+    <div class="stat-icon icon-red"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm3.5 13.1L14.1 16.5 12 14.4l-2.1 2.1-1.4-1.4L10.6 13 8.5 10.9l1.4-1.4L12 11.6l2.1-2.1 1.4 1.4L13.4 13z"/></svg></div>
+    <div class="stat-label">Rejected</div>
+    <div class="stat-value">{{ stats.rejected }}</div>
+  </div>
+</div>
+
+<div class="grid grid-2" style="margin-bottom: 22px; align-items: stretch;">
+  <div class="card card-pad">
+    <div class="flex-between" style="margin-bottom: 4px;">
+      <div class="section-title" style="margin-bottom:0;">Average Match Score</div>
+    </div>
+    <div class="stat-value" style="font-size: 40px;">{{ stats.avg_match }}%</div>
+    <div class="progress" style="margin-top: 10px;">
+      <div class="progress-bar accent" style="width: {{ stats.avg_match }}%;"></div>
+    </div>
+    <p class="muted" style="margin-top: 10px; font-size: 13px;">Across all candidates evaluated by the AI matching engine.</p>
+  </div>
+  <div class="card card-pad">
+    <div class="section-title">Applications Per Job</div>
+    <canvas id="chartAppsPerJob" height="140"></canvas>
+  </div>
+</div>
+
+<div class="grid grid-3" style="margin-bottom: 22px;">
+  <div class="card card-pad">
+    <div class="section-title">Skill Distribution</div>
+    <canvas id="chartSkills" height="180"></canvas>
+  </div>
+  <div class="card card-pad">
+    <div class="section-title">Experience Distribution</div>
+    <canvas id="chartExperience" height="180"></canvas>
+  </div>
+  <div class="card card-pad">
+    <div class="section-title">Candidate Match Scores</div>
+    <canvas id="chartMatchScores" height="180"></canvas>
+  </div>
+</div>
+
+<div class="card card-pad">
+  <div class="flex-between" style="margin-bottom: 14px;">
+    <div class="section-title" style="margin-bottom:0;">Recent Applications</div>
+    <a href="{{ url_for('candidates_list') }}" class="btn btn-secondary btn-sm">View all candidates</a>
+  </div>
+  {% if stats.recent_applications %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Candidate</th><th>Job</th><th>Status</th><th>Applied</th></tr></thead>
+      <tbody>
+        {% for app in stats.recent_applications %}
+        <tr onclick="window.location='{{ url_for('candidate_profile', application_id=app.id) }}'" style="cursor:pointer;">
+          <td>{{ app.applicant.name }}</td>
+          <td>{{ app.job.title }}</td>
+          <td><span class="badge badge-status-{{ app.status }}">{{ app.status.replace('_',' ')|title }}</span></td>
+          <td class="muted">{{ app.applied_at.strftime('%b %d, %Y') }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <p>No applications yet. <a href="{{ url_for('upload') }}" style="color: var(--primary); font-weight:600;">Upload resumes</a> to get started.</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<script>
+const palette = ['#2563EB','#10B981','#F59E0B','#EF4444','#8B5CF6','#0EA5E9','#EC4899','#84CC16'];
+
+new Chart(document.getElementById('chartAppsPerJob'), {
+  type: 'bar',
+  data: {
+    labels: {{ charts.applications_per_job.labels|tojson }},
+    datasets: [{ data: {{ charts.applications_per_job.data|tojson }}, backgroundColor: '#2563EB', borderRadius: 6 }]
+  },
+  options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+});
+
+new Chart(document.getElementById('chartSkills'), {
+  type: 'doughnut',
+  data: {
+    labels: {{ charts.skill_distribution.labels|tojson }},
+    datasets: [{ data: {{ charts.skill_distribution.data|tojson }}, backgroundColor: palette }]
+  },
+  options: { plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } } }
+});
+
+new Chart(document.getElementById('chartExperience'), {
+  type: 'bar',
+  data: {
+    labels: {{ charts.experience_distribution.labels|tojson }},
+    datasets: [{ data: {{ charts.experience_distribution.data|tojson }}, backgroundColor: '#10B981', borderRadius: 6 }]
+  },
+  options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+});
+
+new Chart(document.getElementById('chartMatchScores'), {
+  type: 'pie',
+  data: {
+    labels: {{ charts.match_score_buckets.labels|tojson }},
+    datasets: [{ data: {{ charts.match_score_buckets.data|tojson }}, backgroundColor: palette }]
+  },
+  options: { plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } } }
+});
+</script>
+{% endblock %}

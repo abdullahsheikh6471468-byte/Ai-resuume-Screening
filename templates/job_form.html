@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit Job' if job else 'Create Job' }}{% endblock %}
+{% block page_title %}{{ 'Edit Job' if job else 'Create New Job' }}{% endblock %}
+
+{% block content %}
+<div class="card card-pad" style="max-width: 780px;">
+  <form method="POST">
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Job Title *</label>
+        <input type="text" name="title" class="form-control" required value="{{ job.title if job else '' }}" placeholder="e.g. Senior Backend Engineer">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Company Name</label>
+        <input type="text" name="company_name" class="form-control" value="{{ job.company_name if job else '' }}" placeholder="e.g. Acme Corp">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Department</label>
+        <input type="text" name="department" class="form-control" value="{{ job.department if job else '' }}" placeholder="e.g. Engineering">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Location</label>
+        <input type="text" name="location" class="form-control" value="{{ job.location if job else '' }}" placeholder="e.g. Lahore, Pakistan / Remote">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Employment Type</label>
+        <select name="employment_type" class="form-control">
+          {% set current_type = job.employment_type if job else '' %}
+          {% for t in ['Full-time','Part-time','Contract','Internship','Remote'] %}
+            <option value="{{ t }}" {{ 'selected' if current_type == t }}>{{ t }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Salary Range</label>
+        <input type="text" name="salary_range" class="form-control" value="{{ job.salary_range if job else '' }}" placeholder="e.g. PKR 200,000 - 300,000">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Experience Required</label>
+        <input type="text" name="experience_required" class="form-control" value="{{ job.experience_required if job else '' }}" placeholder="e.g. 3+ years">
+        <div class="form-hint">Include a number (e.g. "3 years") so the AI matching engine can score experience fit.</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Education Required</label>
+        <input type="text" name="education_required" class="form-control" value="{{ job.education_required if job else '' }}" placeholder="e.g. Bachelor's in Computer Science">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Required Skills</label>
+      <input type="text" name="required_skills" class="form-control" value="{{ job.required_skills|join(', ') if job else '' }}" placeholder="Python, Flask, MySQL, REST API">
+      <div class="form-hint">Comma-separated. These drive the Skill Match score.</div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Preferred Skills</label>
+      <input type="text" name="preferred_skills" class="form-control" value="{{ job.preferred_skills|join(', ') if job else '' }}" placeholder="Docker, AWS, React">
+      <div class="form-hint">Comma-separated. Nice-to-haves that give a small score bonus.</div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Job Description</label>
+      <textarea name="description" class="form-control" rows="6" placeholder="Full job description...">{{ job.description if job else '' }}</textarea>
+    </div>
+
+    <div class="flex-between">
+      <a href="{{ url_for('jobs_list') }}" class="btn btn-secondary">Cancel</a>
+      <button type="submit" class="btn btn-primary">{{ 'Save Changes' if job else 'Create Job' }}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

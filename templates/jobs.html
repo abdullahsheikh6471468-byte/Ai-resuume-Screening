@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Job Postings{% endblock %}
+{% block page_title %}Job Postings{% endblock %}
+
+{% block content %}
+<div class="flex-between" style="margin-bottom: 18px;">
+  <form method="GET" class="filter-bar" style="margin-bottom:0;">
+    <input type="text" name="q" class="form-control" placeholder="Search job title..." value="{{ search }}">
+    <button class="btn btn-secondary" type="submit">Search</button>
+  </form>
+  <a href="{{ url_for('job_new') }}" class="btn btn-primary">+ Create Job</a>
+</div>
+
+<div class="card">
+  {% if jobs %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Job Title</th><th>Company</th><th>Location</th><th>Type</th>
+          <th>Applicants</th><th>Status</th><th>Posted</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for job in jobs %}
+        <tr>
+          <td><a href="{{ url_for('job_view', job_id=job.id) }}" style="font-weight:600; color: var(--secondary);">{{ job.title }}</a></td>
+          <td>{{ job.company_name or '—' }}</td>
+          <td>{{ job.location or '—' }}</td>
+          <td>{{ job.employment_type or '—' }}</td>
+          <td>{{ job.applicant_count }}</td>
+          <td><span class="badge {{ 'badge-highly' if job.status == 'open' else 'badge-notsuitable' }}">{{ job.status|title }}</span></td>
+          <td class="muted">{{ job.created_at.strftime('%b %d, %Y') }}</td>
+          <td style="white-space:nowrap;">
+            <a href="{{ url_for('job_view', job_id=job.id) }}" class="btn btn-secondary btn-sm">View</a>
+            <a href="{{ url_for('job_edit', job_id=job.id) }}" class="btn btn-secondary btn-sm">Edit</a>
+            <form method="POST" action="{{ url_for('job_delete', job_id=job.id) }}" style="display:inline;" onsubmit="return confirm('Delete this job and all its applications?');">
+              <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <p>No job postings yet.</p>
+    <a href="{{ url_for('job_new') }}" class="btn btn-primary" style="margin-top:10px;">Create your first job</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

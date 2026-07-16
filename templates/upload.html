@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Upload Resumes{% endblock %}
+{% block page_title %}Upload Resumes{% endblock %}
+
+{% block content %}
+<div class="card card-pad" style="max-width: 640px;">
+  {% if not jobs %}
+    <div class="empty-state">
+      <p>You need an open job posting before uploading resumes.</p>
+      <a href="{{ url_for('job_new') }}" class="btn btn-primary" style="margin-top:10px;">Create a Job</a>
+    </div>
+  {% else %}
+  <form method="POST" enctype="multipart/form-data">
+    <div class="form-group">
+      <label class="form-label">Match resumes against Job *</label>
+      <select name="job_id" class="form-control" required>
+        <option value="">Select a job posting...</option>
+        {% for job in jobs %}
+          <option value="{{ job.id }}" {{ 'selected' if request.args.get('job_id')|string == job.id|string }}>{{ job.title }} — {{ job.company_name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Resume Files (PDF or DOCX) *</label>
+      <input type="file" name="resumes" class="form-control" accept=".pdf,.docx" multiple required>
+      <div class="form-hint">You can select multiple files at once for batch screening. Max 10MB per file.</div>
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-block">Parse &amp; Match Resumes</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="card card-pad" style="max-width: 640px; margin-top: 18px;">
+  <div class="section-title">What happens after upload?</div>
+  <ol style="margin: 0; padding-left: 18px; color: var(--text-muted); font-size: 13.5px; line-height: 1.9;">
+    <li>Each resume is parsed to extract contact info, skills, education, experience, projects and certifications.</li>
+    <li>The AI matching engine compares the resume against the selected job's requirements.</li>
+    <li>Skill, experience, education and keyword match scores are computed, plus an overall match %.</li>
+    <li>Candidates are automatically ranked and given a recommendation (Highly Recommended → Not Suitable).</li>
+  </ol>
+</div>
+{% endblock %}

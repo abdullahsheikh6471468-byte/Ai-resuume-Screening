@@ -1,0 +1,11 @@
+Flask==3.0.3
+Flask-SQLAlchemy==3.1.1
+Flask-Login==0.6.3
+Werkzeug==3.0.4
+PyMySQL==1.1.1
+pdfplumber==0.11.4
+python-docx==1.1.2
+scikit-learn
+numpy
+python-dotenv==1.0.1
+requests==2.32.3

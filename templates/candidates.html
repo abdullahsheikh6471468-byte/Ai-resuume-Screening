@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Candidates{% endblock %}
+{% block page_title %}Candidates{% endblock %}
+
+{% block content %}
+<form method="GET" class="filter-bar">
+  <input type="text" name="name" class="form-control" placeholder="Search by name..." value="{{ filters.get('name','') }}">
+  <select name="job_id" class="form-control">
+    <option value="">All Jobs</option>
+    {% for job in jobs %}
+      <option value="{{ job.id }}" {{ 'selected' if filters.get('job_id') == job.id|string }}>{{ job.title }}</option>
+    {% endfor %}
+  </select>
+  <select name="recommendation" class="form-control">
+    <option value="">All Recommendations</option>
+    {% for r in ['Highly Recommended','Recommended','Needs Review','Not Suitable'] %}
+      <option value="{{ r }}" {{ 'selected' if filters.get('recommendation') == r }}>{{ r }}</option>
+    {% endfor %}
+  </select>
+  <select name="status" class="form-control">
+    <option value="">All Statuses</option>
+    {% for s in ['applied','shortlisted','rejected','needs_review'] %}
+      <option value="{{ s }}" {{ 'selected' if filters.get('status') == s }}>{{ s.replace('_',' ')|title }}</option>
+    {% endfor %}
+  </select>
+  <input type="number" name="min_match" class="form-control" placeholder="Min match %" min="0" max="100" value="{{ filters.get('min_match','') }}" style="width:120px;">
+  <button class="btn btn-secondary" type="submit">Filter</button>
+  <a href="{{ url_for('candidates_list') }}" class="btn btn-secondary">Reset</a>
+</form>
+
+<div class="card">
+  {% if results %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Candidate</th><th>Applied For</th><th>Overall Match</th><th>Recommendation</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for application, score, applicant, job in results %}
+        <tr>
+          <td class="candidate-name-cell">
+            <span class="avatar-circle">{{ applicant.name[0]|upper if applicant.name else '?' }}</span>
+            <div>
+              <div style="font-weight:600;">{{ applicant.name }}</div>
+              <div class="muted" style="font-size:12px;">{{ applicant.email }}</div>
+            </div>
+          </td>
+          <td>{{ job.title }}</td>
+          <td>
+            {% if score %}
+            <div class="match-cell">
+              <div class="progress"><div class="progress-bar {{ 'accent' if score.overall_match >= 70 }}" style="width:{{ score.overall_match }}%;"></div></div>
+              <span class="match-pct">{{ score.overall_match }}%</span>
+            </div>
+            {% else %}<span class="muted">—</span>{% endif %}
+          </td>
+          <td>
+            {% if score %}
+            {% set rec_class = {'Highly Recommended':'badge-highly','Recommended':'badge-recommended','Needs Review':'badge-review','Not Suitable':'badge-notsuitable'} %}
+            <span class="badge {{ rec_class.get(score.recommendation, 'badge-review') }}">{{ score.recommendation }}</span>
+            {% else %}—{% endif %}
+          </td>
+          <td><span class="badge badge-status-{{ application.status }}">{{ application.status.replace('_',' ')|title }}</span></td>
+          <td><a href="{{ url_for('candidate_profile', application_id=application.id) }}" class="btn btn-secondary btn-sm">View Profile</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state"><p>No candidates match your filters.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

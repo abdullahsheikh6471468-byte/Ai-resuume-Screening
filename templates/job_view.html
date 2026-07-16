@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}{{ job.title }}{% endblock %}
+{% block page_title %}{{ job.title }}{% endblock %}
+
+{% block content %}
+<div class="card card-pad" style="margin-bottom: 20px;">
+  <div class="flex-between">
+    <div>
+      <h2>{{ job.title }}</h2>
+      <p class="muted" style="margin-top:4px;">{{ job.company_name }} · {{ job.department }} · {{ job.location }} · {{ job.employment_type }}</p>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <a href="{{ url_for('upload') }}" class="btn btn-accent">Upload Resumes for this Job</a>
+      <a href="{{ url_for('job_edit', job_id=job.id) }}" class="btn btn-secondary">Edit</a>
+    </div>
+  </div>
+  <div class="divider"></div>
+  <div class="grid grid-3">
+    <div><strong>Experience Required:</strong> {{ job.experience_required or '—' }}</div>
+    <div><strong>Education Required:</strong> {{ job.education_required or '—' }}</div>
+    <div><strong>Salary Range:</strong> {{ job.salary_range or '—' }}</div>
+  </div>
+  <div style="margin-top: 14px;">
+    <strong>Required Skills:</strong><br>
+    {% for s in job.required_skills %}<span class="chip">{{ s }}</span>{% endfor %}
+  </div>
+  {% if job.preferred_skills %}
+  <div style="margin-top: 10px;">
+    <strong>Preferred Skills:</strong><br>
+    {% for s in job.preferred_skills %}<span class="chip">{{ s }}</span>{% endfor %}
+  </div>
+  {% endif %}
+  {% if job.description %}
+  <div style="margin-top: 14px;">
+    <strong>Description:</strong>
+    <p class="muted" style="white-space: pre-line;">{{ job.description }}</p>
+  </div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="card-pad" style="padding-bottom: 0;">
+    <div class="section-title">Ranked Candidates ({{ applications|length }})</div>
+  </div>
+  {% if applications %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Rank</th><th>Candidate</th><th>Overall Match</th><th>Recommendation</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for app in applications %}
+        <tr>
+          <td style="font-weight:700;">#{{ loop.index }}</td>
+          <td class="candidate-name-cell">
+            <span class="avatar-circle">{{ app.applicant.name[0]|upper if app.applicant.name else '?' }}</span>
+            <div>
+              <div style="font-weight:600;">{{ app.applicant.name }}</div>
+              <div class="muted" style="font-size:12px;">{{ app.applicant.email }}</div>
+            </div>
+          </td>
+          <td>
+            {% if app.score %}
+            <div class="match-cell">
+              <div class="progress"><div class="progress-bar {{ 'accent' if app.score.overall_match >= 70 }}" style="width:{{ app.score.overall_match }}%;"></div></div>
+              <span class="match-pct">{{ app.score.overall_match }}%</span>
+            </div>
+            {% else %}<span class="muted">—</span>{% endif %}
+          </td>
+          <td>
+            {% if app.score %}
+            {% set rec_class = {'Highly Recommended':'badge-highly','Recommended':'badge-recommended','Needs Review':'badge-review','Not Suitable':'badge-notsuitable'} %}
+            <span class="badge {{ rec_class.get(app.score.recommendation, 'badge-review') }}">{{ app.score.recommendation }}</span>
+            {% else %}—{% endif %}
+          </td>
+          <td><span class="badge badge-status-{{ app.status }}">{{ app.status.replace('_',' ')|title }}</span></td>
+          <td><a href="{{ url_for('candidate_profile', application_id=app.id) }}" class="btn btn-secondary btn-sm">View Profile</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <p>No applicants yet for this job.</p>
+    <a href="{{ url_for('upload') }}" class="btn btn-primary" style="margin-top:10px;">Upload resumes</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

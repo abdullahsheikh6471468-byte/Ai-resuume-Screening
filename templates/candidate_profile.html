@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+{% block title %}{{ applicant.name }}{% endblock %}
+{% block page_title %}Candidate Profile{% endblock %}
+
+{% block content %}
+{% set rec_class = {'Highly Recommended':'badge-highly','Recommended':'badge-recommended','Needs Review':'badge-review','Not Suitable':'badge-notsuitable'} %}
+
+<div class="card card-pad" style="margin-bottom:20px;">
+  <div class="flex-between">
+    <div class="profile-header" style="margin-bottom:0;">
+      <div class="profile-avatar">{{ applicant.name[0]|upper if applicant.name else '?' }}</div>
+      <div>
+        <h2>{{ applicant.name }}</h2>
+        <p class="muted" style="margin-top:2px;">Applied for <strong>{{ job.title }}</strong> at {{ job.company_name }}</p>
+        <div style="margin-top:6px;">
+          <span class="chip">{{ applicant.email }}</span>
+          {% if applicant.phone %}<span class="chip">{{ applicant.phone }}</span>{% endif %}
+          {% if applicant.linkedin %}<a href="{{ applicant.linkedin }}" target="_blank" class="chip">LinkedIn</a>{% endif %}
+          {% if applicant.github %}<a href="{{ applicant.github }}" target="_blank" class="chip">GitHub</a>{% endif %}
+        </div>
+      </div>
+    </div>
+    <div style="display:flex; flex-direction:column; align-items:flex-end; gap:8px;">
+      {% if score %}
+      <div class="score-ring-wrap">
+        <div class="stat-value" style="font-size:34px;">{{ score.overall_match }}%</div>
+        <span class="badge {{ rec_class.get(score.recommendation,'badge-review') }}">{{ score.recommendation }}</span>
+      </div>
+      {% endif %}
+      <a href="{{ url_for('download_resume', application_id=application.id) }}" class="btn btn-secondary btn-sm">Download Resume</a>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="flex-between">
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <form method="POST" action="{{ url_for('candidate_update_status', application_id=application.id) }}" style="display:inline;">
+        <input type="hidden" name="status" value="shortlisted">
+        <button class="btn btn-accent btn-sm" type="submit">Shortlist</button>
+      </form>
+      <form method="POST" action="{{ url_for('candidate_update_status', application_id=application.id) }}" style="display:inline;">
+        <input type="hidden" name="status" value="needs_review">
+        <button class="btn btn-secondary btn-sm" type="submit">Needs Review</button>
+      </form>
+      <form method="POST" action="{{ url_for('candidate_update_status', application_id=application.id) }}" style="display:inline;">
+        <input type="hidden" name="status" value="rejected">
+        <button class="btn btn-danger btn-sm" type="submit">Reject</button>
+      </form>
+    </div>
+    <span class="badge badge-status-{{ application.status }}">Current status: {{ application.status.replace('_',' ')|title }}</span>
+  </div>
+</div>
+
+<div class="tab-nav">
+  <div class="tab-link active" data-tab="tab-overview">Overview</div>
+  <div class="tab-link" data-tab="tab-details">Education &amp; Experience</div>
+  <div class="tab-link" data-tab="tab-insights">AI Insights</div>
+  <div class="tab-link" data-tab="tab-interview">Interview Questions</div>
+  <div class="tab-link" data-tab="tab-email">Email Generator</div>
+</div>
+
+<!-- Overview -->
+<div class="tab-panel active" id="tab-overview">
+  {% if score %}
+  <div class="grid grid-4" style="margin-bottom:18px;">
+    <div class="card stat-card">
+      <div class="stat-label">Skill Match</div>
+      <div class="stat-value">{{ score.skill_match }}%</div>
+      <div class="progress"><div class="progress-bar" style="width:{{ score.skill_match }}%;"></div></div>
+    </div>
+    <div class="card stat-card">
+      <div class="stat-label">Experience Match</div>
+      <div class="stat-value">{{ score.experience_match }}%</div>
+      <div class="progress"><div class="progress-bar accent" style="width:{{ score.experience_match }}%;"></div></div>
+    </div>
+    <div class="card stat-card">
+      <div class="stat-label">Education Match</div>
+      <div class="stat-value">{{ score.education_match }}%</div>
+      <div class="progress"><div class="progress-bar" style="width:{{ score.education_match }}%;"></div></div>
+    </div>
+    <div class="card stat-card">
+      <div class="stat-label">Keyword Match</div>
+      <div class="stat-value">{{ score.keyword_match }}%</div>
+      <div class="progress"><div class="progress-bar accent" style="width:{{ score.keyword_match }}%;"></div></div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="card card-pad">
+    <div class="section-title">Skills</div>
+    <div>
+      <strong style="font-size:12.5px; color:var(--text-muted);">TECHNICAL</strong><br>
+      {% for s in resume.technical_skills %}
+        <span class="chip {{ 'chip-matched' if s in job.required_skills else '' }}">{{ s }}</span>
+      {% else %}<span class="muted">None detected</span>{% endfor %}
+    </div>
+    <div style="margin-top:12px;">
+      <strong style="font-size:12.5px; color:var(--text-muted);">SOFT SKILLS</strong><br>
+      {% for s in resume.soft_skills %}<span class="chip">{{ s }}</span>{% else %}<span class="muted">None detected</span>{% endfor %}
+    </div>
+    {% if score and score.missing_skills %}
+    <div style="margin-top:12px;">
+      <strong style="font-size:12.5px; color:var(--text-muted);">MISSING (REQUIRED BY JOB)</strong><br>
+      {% for s in score.missing_skills %}<span class="chip chip-missing">{{ s }}</span>{% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Education & Experience -->
+<div class="tab-panel" id="tab-details">
+  <div class="grid grid-2">
+    <div class="card card-pad">
+      <div class="section-title">Education</div>
+      {% if resume.education %}
+        <ul style="padding-left:18px; margin:0; color:var(--text);">
+        {% for e in resume.education %}<li style="margin-bottom:6px;">{{ e }}</li>{% endfor %}
+        </ul>
+      {% else %}<p class="muted">Not detected in resume.</p>{% endif %}
+    </div>
+    <div class="card card-pad">
+      <div class="section-title">Experience {% if resume.total_experience_years %}<span class="muted" style="font-weight:400; font-size:12px;">(~{{ resume.total_experience_years }} yrs)</span>{% endif %}</div>
+      {% if resume.experience %}
+        <ul style="padding-left:18px; margin:0; color:var(--text);">
+        {% for e in resume.experience %}<li style="margin-bottom:6px;">{{ e }}</li>{% endfor %}
+        </ul>
+      {% else %}<p class="muted">Not detected in resume.</p>{% endif %}
+    </div>
+    <div class="card card-pad">
+      <div class="section-title">Projects</div>
+      {% if resume.projects %}
+        <ul style="padding-left:18px; margin:0; color:var(--text);">
+        {% for p in resume.projects %}<li style="margin-bottom:6px;">{{ p }}</li>{% endfor %}
+        </ul>
+      {% else %}<p class="muted">Not detected in resume.</p>{% endif %}
+    </div>
+    <div class="card card-pad">
+      <div class="section-title">Certifications &amp; Languages</div>
+      {% if resume.certifications %}
+        <strong style="font-size:12.5px; color:var(--text-muted);">CERTIFICATIONS</strong>
+        <ul style="padding-left:18px; margin:4px 0 12px;">{% for c in resume.certifications %}<li>{{ c }}</li>{% endfor %}</ul>
+      {% endif %}
+      {% if resume.languages %}
+        <strong style="font-size:12.5px; color:var(--text-muted);">LANGUAGES</strong>
+        <ul style="padding-left:18px; margin:4px 0;">{% for l in resume.languages %}<li>{{ l }}</li>{% endfor %}</ul>
+      {% endif %}
+      {% if not resume.certifications and not resume.languages %}<p class="muted">Not detected in resume.</p>{% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- AI Insights -->
+<div class="tab-panel" id="tab-insights">
+  {% if score %}
+  <div class="card card-pad" style="margin-bottom:16px;">
+    <div class="section-title">Professional Summary</div>
+    <p>{{ score.summary }}</p>
+  </div>
+  <div class="grid grid-2">
+    <div class="card card-pad">
+      <div class="section-title">Strengths</div>
+      <ul style="padding-left:18px; margin:0;">
+        {% for s in score.strengths %}<li style="margin-bottom:8px; color:#047857;">{{ s }}</li>{% endfor %}
+      </ul>
+    </div>
+    <div class="card card-pad">
+      <div class="section-title">Weaknesses</div>
+      <ul style="padding-left:18px; margin:0;">
+        {% for w in score.weaknesses %}<li style="margin-bottom:8px; color:#B91C1C;">{{ w }}</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+  <div class="card card-pad" style="margin-top:16px;">
+    <div class="section-title">Why this recommendation: {{ score.recommendation }}</div>
+    <p class="muted">{{ score.reasoning }}</p>
+  </div>
+  {% else %}
+  <div class="empty-state"><p>No AI analysis available for this candidate.</p></div>
+  {% endif %}
+</div>
+
+<!-- Interview Questions -->
+<div class="tab-panel" id="tab-interview">
+  <div class="card card-pad">
+    <div class="flex-between" style="margin-bottom:14px;">
+      <div class="section-title" style="margin-bottom:0;">Suggested Interview Questions</div>
+      <form method="POST" action="{{ url_for('generate_questions', application_id=application.id) }}">
+        <button class="btn btn-primary btn-sm" type="submit">Generate Questions</button>
+      </form>
+    </div>
+    {% if questions %}
+      {% set cat_order = ['Technical','Project','Behavioral','General'] %}
+      {% for cat in cat_order %}
+        {% set cat_qs = questions|selectattr('category','equalto',cat)|list %}
+        {% if cat_qs %}
+        <strong style="font-size:12.5px; color:var(--text-muted);">{{ cat.upper() }}</strong>
+        <ul style="padding-left:18px; margin:6px 0 16px;">
+          {% for q in cat_qs %}<li style="margin-bottom:8px;">{{ q.question_text }}</li>{% endfor %}
+        </ul>
+        {% endif %}
+      {% endfor %}
+    {% else %}
+      <p class="muted">No questions generated yet. Click "Generate Questions" to create a tailored set based on this candidate's resume and the job description.</p>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Email Generator -->
+<div class="tab-panel" id="tab-email">
+  <div class="card card-pad">
+    <div class="section-title">Generate Recruiter Email</div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;">
+      <button class="btn btn-accent btn-sm" onclick="generateEmail({{ application.id }}, 'shortlisting')">Shortlisting Email</button>
+      <button class="btn btn-primary btn-sm" onclick="generateEmail({{ application.id }}, 'invitation')">Interview Invitation</button>
+      <button class="btn btn-secondary btn-sm" onclick="generateEmail({{ application.id }}, 'follow_up')">Follow-up Email</button>
+      <button class="btn btn-danger btn-sm" onclick="generateEmail({{ application.id }}, 'rejection')">Rejection Email</button>
+    </div>
+    <p class="muted" style="font-size:13px;">Click a button above to generate a ready-to-send email you can copy into your mail client.</p>
+  </div>
+</div>
+
+<!-- Email Modal -->
+<div class="email-modal-overlay" id="emailModal">
+  <div class="email-modal-box">
+    <div class="flex-between" style="margin-bottom:14px;">
+      <h3>Generated Email</h3>
+      <button onclick="closeEmailModal()" class="btn btn-secondary btn-sm">Close</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Subject</label>
+      <input type="text" id="emailSubject" class="form-control" readonly>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Body</label>
+      <textarea id="emailBody" class="form-control" rows="12" readonly></textarea>
+    </div>
+    <button class="btn btn-primary" id="copyEmailBtn" onclick="copyEmailBody()">Copy to Clipboard</button>
+  </div>
+</div>
+
+<style>
+.email-modal-overlay{ display:none; position:fixed; inset:0; background:rgba(15,23,42,0.5); z-index:100; align-items:center; justify-content:center; }
+.email-modal-overlay.open{ display:flex; }
+.email-modal-box{ background:white; border-radius:14px; padding:24px; width:100%; max-width:560px; max-height:85vh; overflow-y:auto; }
+</style>
+{% endblock %}
