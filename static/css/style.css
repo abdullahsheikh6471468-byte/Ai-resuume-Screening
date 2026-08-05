@@ -66,6 +66,8 @@ a{ text-decoration: none; color: inherit; }
   display: flex; align-items: center; justify-content: center; font-size: 13px;
 }
 .brand-name{ font-family: 'Sora', sans-serif; font-weight: 700; color: white; font-size: 17px; letter-spacing: -0.01em; }
+.brand-logo{ height: 40px; width: auto; border-radius: 8px; background: #fff; padding: 3px 8px; }
+.auth-logo{ height: 72px; padding: 6px 14px; }
 
 .sidebar-nav{ display: flex; flex-direction: column; gap: 2px; flex: 1; }
 .nav-link{
